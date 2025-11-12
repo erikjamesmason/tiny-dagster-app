@@ -1,0 +1,64 @@
+services:
+  # PostgreSQL for Dagster metadata storage
+  postgres:
+    image: postgres:16-alpine
+    container_name: dagster-postgres
+    environment:
+      POSTGRES_USER: dagster
+      POSTGRES_PASSWORD: dagster
+      POSTGRES_DB: dagster
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dagster"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Dagster webserver and daemon
+  dagster:
+    build: .
+    container_name: dagster-app
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    environment:
+      # PostgreSQL connection for Dagster storage
+      DAGSTER_POSTGRES_USER: dagster
+      DAGSTER_POSTGRES_PASSWORD: dagster
+      DAGSTER_POSTGRES_HOST: postgres
+      DAGSTER_POSTGRES_PORT: 5432
+      DAGSTER_POSTGRES_DB: dagster
+      
+      # DuckDB configuration
+      DUCKDB_PATH: /app/data/dagster.duckdb
+      
+      # Azure SQL configuration (set your values in .env file)
+      AZURE_SQL_SERVER: ${AZURE_SQL_SERVER:-placeholder.database.windows.net}
+      AZURE_SQL_DATABASE: ${AZURE_SQL_DATABASE:-dagsterdb}
+      AZURE_SQL_USERNAME: ${AZURE_SQL_USERNAME:-dagsteruser}
+      AZURE_SQL_PASSWORD: ${AZURE_SQL_PASSWORD:-YourPassword123!}
+    volumes:
+      - ./dagster_app:/app/dagster_app
+      - ./data:/app/data
+      - dagster_home:/app/dagster_home
+    command: >
+      sh -c "
+      echo 'storage:
+        postgres:
+          postgres_db:
+            username: dagster
+            password: dagster
+            hostname: postgres
+            db_name: dagster
+            port: 5432' > /app/dagster_home/dagster.yaml &&
+      dagster dev -h 0.0.0.0 -p 3000 -m dagster_app
+      "
+
+volumes:
+  postgres_data:
+  dagster_home:

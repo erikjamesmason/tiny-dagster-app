@@ -1,0 +1,45 @@
+# Dagster instance configuration
+# This file is auto-generated in Docker, but you can use this template for local development
+
+# Use PostgreSQL for storage (recommended for production)
+storage:
+  postgres:
+    postgres_db:
+      username: dagster
+      password: dagster
+      hostname: localhost
+      db_name: dagster
+      port: 5432
+
+# Alternative: Use SQLite for simple local development
+# storage:
+#   sqlite:
+#     base_dir: dagster_home/storage
+
+# Run coordinator
+run_coordinator:
+  module: dagster.core.run_coordinator
+  class: QueuedRunCoordinator
+
+# Run launcher
+run_launcher:
+  module: dagster.core.launcher
+  class: DefaultRunLauncher
+
+# Compute logs
+compute_logs:
+  module: dagster.core.storage.local_compute_log_manager
+  class: LocalComputeLogManager
+  config:
+    base_dir: dagster_home/logs
+
+# Local artifact storage
+local_artifact_storage:
+  module: dagster.core.storage.root
+  class: LocalArtifactStorage
+  config:
+    base_dir: dagster_home/storage
+
+# Telemetry
+telemetry:
+  enabled: false
